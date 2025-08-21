@@ -4,15 +4,25 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
+import org.apache.commons.lang3.StringUtils;
 
 public abstract class DictionaryService implements IDictionary {
-    boolean symbDictionary = false;
-    boolean numberDictionary = false;
+    private boolean symbDictionary = false;
+    private boolean numberDictionary = false;
     public Map<String, String> Dictionary;
     private String filePath;
     private String pattern;
 
-    public DictionaryService() {
+    public DictionaryService() { // Он нужен, чтобы наследники могли использовать super() по умолчанию.
+                                 // Но тут по сути он не нужен.Эт на будущее.
+    }
+
+    public void setNumberDictionary(boolean numberDictionary) {
+        this.numberDictionary = numberDictionary;
+    }
+
+    public void setSymbDictionary(boolean symbDictionary) {
+        this.symbDictionary = symbDictionary;
     }
 
     //String numberPattern = "[0-9]{5}";
@@ -27,13 +37,20 @@ public abstract class DictionaryService implements IDictionary {
         this.Dictionary = new HashMap<>();
     }
 
+    private boolean isValidEntry(String[] parts, String pattern) {
+    return parts.length == 2
+            && StringUtils.isNotBlank(parts[0])
+            && StringUtils.isNotBlank(parts[1])
+            && parts[0].matches(pattern);
+    }
+
     public void readDictionaryFromFile() {
         try (BufferedReader reader = new BufferedReader(new FileReader(filePath))) {
             String line;
             while ((line = reader.readLine()) != null) {
-                String[] parts = line.split(" : ");
-                if(parts.length == 2) {
-                    if (parts[0].matches(pattern)) {
+                if (StringUtils.isNotBlank(line)) { 
+                    String[] parts = line.split(" : ");
+                    if (isValidEntry(parts, pattern)) {
                         Dictionary.put(parts[0].trim(), parts[1].trim());
                     }
                 }
@@ -67,12 +84,13 @@ public abstract class DictionaryService implements IDictionary {
         }
     }
     public void printDictionary() {
-        if(!Dictionary.isEmpty()) {
-            for (Map.Entry<String, String> entry : Dictionary.entrySet()) {
-                System.out.println(entry.getKey() + " : " + entry.getValue());
-            }
-        }else{
+        if (Dictionary.isEmpty()) {
             System.out.println("Словарь пуст.");
+            return;
+        }
+
+        for (Map.Entry<String, String> entry : Dictionary.entrySet()) {
+            System.out.println(entry.getKey() + " : " + entry.getValue());
         }
     }
     public void changePath(String newPath){

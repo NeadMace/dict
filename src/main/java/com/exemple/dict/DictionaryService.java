@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 
+
 public abstract class DictionaryService implements IDictionary {
     boolean symbDictionary = false;
     boolean numberDictionary = false;

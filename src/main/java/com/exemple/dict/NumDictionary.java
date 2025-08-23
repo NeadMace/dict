@@ -1,8 +1,3 @@
-import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileReader;
-import java.io.IOException;
-
 public class NumDictionary extends DictionaryService{
     public NumDictionary(String filePath) {
         super(filePath);

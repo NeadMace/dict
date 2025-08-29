@@ -1,3 +1,4 @@
+package com.exemple.dict;
 public class SymbDictionary extends DictionaryService{
     public SymbDictionary(String filePath) {
         super(filePath);

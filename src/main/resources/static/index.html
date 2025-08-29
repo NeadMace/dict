@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Словари</title>
+  <style>
+    body { font-family: sans-serif; max-width: 900px; margin: 24px auto; }
+    details { margin: 8px 0; }
+    .row { display: flex; gap: 8px; align-items: center; margin: 4px 0; }
+    input, select, button { padding: 6px; }
+    .muted { color: #666; font-size: 12px; }
+  </style>
+</head>
+<body>
+<h2>Словари</h2>
+
+<div class="row">
+  <select id="dictType">
+    <option value="NUM">NUM (ключ = 5 цифр)</option>
+    <option value="SYMB">SYMB (ключ = 4 буквы)</option>
+  </select>
+  <button onclick="createDict()">Создать словарь</button>
+  <span class="muted">После создания раскройте список ниже</span>
+  <a href="/swagger-ui.html" target="_blank" style="margin-left:auto;">Swagger</a>
+  <a href="/h2" target="_blank">H2</a>
+  </div>
+
+<div class="row">
+  <input id="q" placeholder="Поиск по ключу/значению" />
+  <button onclick="search()">Искать</button>
+  <button onclick="load()">Обновить</button>
+  </div>
+
+<!-- Блок просмотра содержимого словаря удалён по запросу -->
+
+<div id="out"></div>
+
+<script>
+async function j(url, opts={}) {
+  const r = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+async function createDict() {
+  const type = document.getElementById('dictType').value;
+  await j('/api/dictionaries', { method: 'POST', body: JSON.stringify({ type }) });
+  await load();
+}
+
+async function addEntry(dictId, keyEl, valEl) {
+  const key = keyEl.value.trim();
+  const value = valEl.value.trim();
+  if (!key || !value) return alert('Укажите ключ и значение');
+  await j(`/api/dictionaries/${dictId}/entries`, { method: 'POST', body: JSON.stringify({ key, value }) });
+  keyEl.value=''; valEl.value='';
+  await load();
+}
+
+async function delEntry(entryId) {
+  await fetch(`/api/entries/${entryId}`, { method: 'DELETE' });
+  await load();
+}
+
+async function updateEntry(entryId, input) {
+  const value = input.value.trim();
+  if (!value) return alert('Пустое значение');
+  await j(`/api/entries/${entryId}`, { method: 'PUT', body: JSON.stringify({ value }) });
+  await load();
+}
+
+async function search() {
+  const q = document.getElementById('q').value.trim();
+  const data = await j(`/api/search?q=${encodeURIComponent(q)}`);
+  renderSearch(data);
+}
+
+async function load() {
+  const dicts = await j('/api/dictionaries');
+  const out = document.getElementById('out');
+  out.innerHTML = '';
+  // селект просмотра удалён
+  for (const d of dicts) {
+    const det = document.createElement('details');
+    const sum = document.createElement('summary');
+    sum.textContent = `Словарь #${d.id} (${d.type})`;
+    det.appendChild(sum);
+
+    const list = document.createElement('div');
+    const entries = await j(`/api/dictionaries/${d.id}/entries`);
+    for (const e of entries) {
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.innerHTML = `<b>${e.key}</b> → <input value="${e.value}">`;
+      const inp = row.querySelector('input');
+      const btnSave = document.createElement('button');
+      btnSave.textContent = 'Сохранить';
+      btnSave.onclick = () => updateEntry(e.id, inp);
+      const btnDel = document.createElement('button');
+      btnDel.textContent = 'Удалить';
+      btnDel.onclick = () => delEntry(e.id);
+      row.appendChild(btnSave);
+      row.appendChild(btnDel);
+      list.appendChild(row);
+    }
+
+    const rowAdd = document.createElement('div');
+    rowAdd.className = 'row';
+    rowAdd.innerHTML = `<input placeholder="Ключ"> <input placeholder="Значение">`;
+    const [keyEl, valEl] = rowAdd.querySelectorAll('input');
+    const btnAdd = document.createElement('button');
+    btnAdd.textContent = 'Добавить значение';
+    btnAdd.onclick = () => addEntry(d.id, keyEl, valEl);
+    rowAdd.appendChild(btnAdd);
+    list.appendChild(rowAdd);
+
+    det.appendChild(list);
+    out.appendChild(det);
+  }
+}
+
+function renderSearch(data) {
+  const out = document.getElementById('out');
+  out.innerHTML = '<h3>Результаты поиска</h3>';
+  if (!data.length) { out.innerHTML += '<div class="muted">Ничего не найдено</div>'; return; }
+  for (const e of data) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = `Dict #${e.dictionaryId}: <b>${e.key}</b> → ${e.value}`;
+    out.appendChild(row);
+  }
+}
+
+// функции просмотра содержимого словаря удалены
+
+load();
+</script>
+</body>
+</html>
+
+

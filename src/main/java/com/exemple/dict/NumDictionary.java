@@ -1,3 +1,4 @@
+package com.exemple.dict;
 public class NumDictionary extends DictionaryService{
     public NumDictionary(String filePath) {
         super(filePath);

@@ -1,3 +1,4 @@
+package com.exemple.dict;
 public interface IDictionary {
     public void readDictionaryFromFile(); //чтение из файла
     public void removeEntryByKey(String key); // удаление из словаря
